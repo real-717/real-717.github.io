@@ -418,7 +418,7 @@
         var t2 = document.getElementById('txt2');
         
         var cols = { online:'#43b581', idle:'#faa61a', dnd:'#f04747', offline:'#747f8d' };
-        var statColor = cols[d.discord_status] || cols.offline;
+        var statColor = cols[d.discord_status] || '#43b581';
         
         if(dot) dot.style.backgroundColor = statColor;
 
