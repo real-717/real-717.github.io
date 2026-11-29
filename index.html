@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>real</title>
+<meta name="description" content="realsse.xyz - real's personal space">
+<meta name="keywords" content="real, endupliveleak, realsse, realsse.xyz, lquiec, myorjin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="style.css">
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+
+  body, html { 
+    margin:0; 
+    padding: 0; 
+    width: 100%; 
+    height: 100%; 
+    overflow:hidden; 
+    background-color: #000; 
+    font-family: 'Poppins', sans-serif; 
+  }
+
+  /* --- YÜKLEME EKRANI (LOADING SCREEN) TASARIMI --- */
+  #loader-wrapper {
+    position: fixed;
+    inset: 0;
+    background-color: #000;
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    transition: opacity 0.5s ease, visibility 0.5s ease;
+  }
+
+  .spinner {
+    width: 45px;
+    height: 45px;
+    border: 3px solid rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+    border-top-color: #fff;
+    animation: spin 0.8s linear infinite;
+    margin-bottom: 15px;
+  }
+
+  .loader-text {
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 14px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Başlangıçta gizli, sadece Animations yazan buton */
+  .bass-toggle {
+    display: none;
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    background: rgba(20, 20, 20, 0.5);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 10px 16px;
+    border-radius: 12px;
+    z-index: 999;
+    font-family: 'Poppins', sans-serif;
+    font-size: 14px;
+    backdrop-filter: blur(10px);
+    transition: all 0.2s ease;
+    cursor: pointer;
+  }
+  .bass-toggle:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: scale(1.05);
+  }
+
+  .sp-box { display: flex; flex-direction: column; justify-content: center; text-align: left; line-height: 1.2; }
+  .tr-name { font-weight: 500; font-size: 14px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
+  .ar-name { font-size: 12px; color: rgba(255,255,255,0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .icon { 
+    background: transparent !important; 
+    box-shadow: none !important; 
+    font-size: 26px !important; 
+    color: rgba(255, 255, 255, 0.9);
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), color 0.2s, text-shadow 0.2s !important;
+    cursor: pointer;
+    border: none;
+    outline: none;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .icon:hover { transform: translateY(-4px) scale(1.3) !important; }
+
+  .icon.discord:hover { color: #5865F2; text-shadow: 0 0 18px rgba(88,101,242,0.8); }
+  .icon.spotify:hover { color: #1DB954; text-shadow: 0 0 18px rgba(29,185,84,0.8); }
+  .icon.instagram:hover { color: #C13584; text-shadow: 0 0 18px rgba(193,53,132,0.8); }
+  .icon.roblox:hover { color: #E2231A; text-shadow: 0 0 18px rgba(226,35,26,0.8); }
+  .icon.roblox svg { 
+    display: inline-block; 
+    vertical-align: middle; 
+    transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+    fill: currentColor;
+  }
+  .icon.roblox:hover svg { filter: drop-shadow(0 0 10px rgba(226,35,26,0.8)); }
+
+  .wrap { perspective: 1200px; }
+
+  .card { 
+    margin: 0 auto !important; 
+    padding: 40px 60px !important; 
+    width: fit-content;
+    transform-style: preserve-3d; 
+    will-change: transform;
+  }
+  
+  .avatar {
+    width: 125px !important; 
+    height: 125px !important;
+  }
+
+  .nick { 
+    margin-bottom: 5px !important; 
+    font-weight: 600 !important; 
+    font-size: 38px !important; 
+  }
+
+  .icons {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px !important;
+    margin-top: 15px !important;
+  }
+
+  .icon {
+    width: 55px !important; 
+    height: 55px !important;
+    font-size: 32px !important; 
+  }
+
+  .presence { 
+    position: fixed !important;
+    bottom: 75px !important; 
+    left: 50% !important;
+    transform: translateX(-50%) !important; 
+    margin: 0 !important;
+    width: 336px !important; 
+    background: rgba(20, 20, 20, 0.5) !important; 
+    border: 1px solid rgba(255, 255, 255, 0.15) !important;
+    border-radius: 17px !important; 
+    padding: 12px 17px !important; 
+    display: flex !important;
+    align-items: center !important;
+    gap: 17px !important; 
+    backdrop-filter: blur(15px) !important;
+    box-shadow: 0 12px 60px rgba(0,0,0,.5) !important;
+  }
+  
+  .presence::before {
+    content: "Discord Status";
+    position: absolute;
+    top: -20px; 
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.7);
+    letter-spacing: 2px;
+    text-transform: uppercase; 
+    pointer-events: none; 
+  }
+
+  .p-avatar { width: 55px !important; height: 55px !important; border-radius: 12px !important; }
+  .status-dot { width: 12px !important; height: 12px !important; right: 12px !important; top: 12px !important; border-width: 3px !important; }
+  .p-text { flex: 1; overflow: hidden; }
+  #txt1 { font-size: 18px !important; margin-bottom: 2px !important; }
+  .tr-name { font-size: 18px !important; font-weight: 600 !important; margin-bottom: 2px !important; }
+  .ar-name { font-size: 15px !important; }
+  #txt1 i { font-size: 19px !important; margin-right: 7px !important; }
+
+</style>
+</head>
+<body>
+
+  <!-- Yükleme Ekranı Div'i -->
+  <div id="loader-wrapper">
+    <div class="spinner"></div>
+    <div class="loader-text">Loading Assets...</div>
+  </div>
+
+  <button id="btn_bass" class="bass-toggle">Animations</button>
+
+  <div id="ent_ov" class="overlay"><h1>click here</h1></div>
+  
+  <video id="v1" class="bg-video" src="bg.mp4" preload="auto" loop playsinline></video>
+  <div class="bg-dim"></div>
+
+  <main class="wrap" data-discord-id="1171893348475355236">
+    <section class="card" id="main_c">
+      <img id="p_img" class="avatar" src="assets/profile.png" alt="profile">
+      <h1 class="nick">real</h1>
+      <nav class="icons">
+        <button class="icon btn-copy discord" id="cp_disc" title="Discord: endupliveleak"><i class="fa-brands fa-discord"></i></button>
+        <a class="icon instagram" href="https://www.instagram.com/lquiec/" target="_blank" rel="noopener noreferrer" title="Instagram: @lquiec"><i class="fa-brands fa-instagram"></i></a>
+        <a class="icon roblox" href="https://www.roblox.com/users/1781199912/profile" target="_blank" rel="noopener noreferrer" title="Roblox: myorjin">
+          <svg class="roblox-svg" viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+            <path d="M18.926 23.998 0 18.892 5.075.002 24 5.108ZM15.348 10.09l-5.282-1.453-1.414 5.273 5.282 1.453z"/>
+          </svg>
+        </a>
+      </nav>
+    </section>
+
+    <div class="presence" id="stat_box">
+      <img id="stat_img" class="p-avatar" src="assets/profile.png" alt="">
+      <div class="p-text">
+        <div id="txt1"><span style="color:#43b581; font-weight:600;">Active</span></div>
+        <div id="txt2">
+          <div class="sp-box">
+            <div class="tr-name">real</div>
+            <div class="ar-name">&quot;717 yıl önce</div>
+          </div>
+        </div>
+      </div>
+      <span class="status-dot" id="dot" style="background-color: #43b581;"></span>
+    </div>
+  </main>
+
+  <div id="notif" class="toast">Copied!</div>
+
+  <div id="audio_ui" class="volume-control">
+    <i class="fa-solid fa-volume-high"></i>
+    <input type="range" id="vol_in" min="0" max="1" step="0.01" value="1">
+  </div>
+
+  <script>
+    var vid = document.getElementById('v1');
+    var loader = document.getElementById('loader-wrapper');
+
+    function hideLoader() {
+        if(loader) {
+            loader.style.opacity = '0';
+            loader.style.visibility = 'hidden';
+            setTimeout(function() {
+                if(loader.parentNode) loader.parentNode.removeChild(loader);
+            }, 500);
+        }
+    }
+
+    if (vid) {
+        if (vid.readyState >= 3) {
+            hideLoader();
+        } else {
+            vid.addEventListener('canplaythrough', hideLoader);
+            setTimeout(hideLoader, 5000);
+        }
+    } else {
+        hideLoader();
+    }
+
+    var bassEnabled = true;
+    var btnBass = document.getElementById('btn_bass');
+    
+    if(btnBass) {
+        btnBass.onclick = function() {
+            bassEnabled = !bassEnabled; 
+        };
+    }
+
+    var ov = document.getElementById('ent_ov');
+    var aBox = document.getElementById('audio_ui');
+    var slider = document.getElementById('vol_in');
+    var audioCtx, analyser, dataArray;
+    
+    if(aBox) aBox.style.display = 'none';
+
+    ov.onclick = function() {
+        var btnBass = document.getElementById('btn_bass');
+        if(btnBass) btnBass.style.display = 'block';
+
+        var self = this;
+        self.style.transition = 'opacity .4s ease';
+        self.style.opacity = '0';
+        self.style.pointerEvents = 'none';
+        
+        setTimeout(function(){ 
+            if(self.parentNode) self.parentNode.removeChild(self); 
+        }, 400);
+
+        if(aBox) aBox.style.display = 'flex';
+        
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            var source = audioCtx.createMediaElementSource(vid);
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 256; 
+            source.connect(analyser);
+            analyser.connect(audioCtx.destination);
+            dataArray = new Uint8Array(analyser.frequencyBinCount);
+        }
+        
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+        
+        if(vid) {
+            vid.muted = false;
+            vid.currentTime = 0;
+            vid.volume = 1;
+            vid.play();
+        }
+    };
+
+    if(slider && vid) {
+        slider.oninput = function() {
+            vid.volume = this.value;
+            vid.muted = false;
+        };
+    }
+
+    var cEl = document.getElementById('main_c');
+    var cx = 0, cy = 0, tx = 0, ty = 0;
+
+    function renderLoop() {
+        cx += (tx - cx) * 0.15;
+        cy += (ty - cy) * 0.15;
+        
+        var scale = 1;
+        var offsetX = 0;
+        var offsetY = 0;
+
+        if (analyser && !vid.paused && bassEnabled) {
+            analyser.getByteFrequencyData(dataArray);
+            
+            // Sub-bass ve kick frekansları (ilk 2 band)
+            var bassSum = 0;
+            for(var i = 0; i < 2; i++) {
+                bassSum += dataArray[i];
+            }
+            var rawBass = (bassSum / 2) / 255; 
+
+            // Eşik değeri (%70 altındaki seslerde kart sabit kalır)
+            var threshold = 0.70;
+            var intensity = 0;
+
+            if (rawBass > threshold) {
+                var normalized = (rawBass - threshold) / (1 - threshold);
+                // Üstel artış ile ani patlama hissi
+                intensity = Math.pow(normalized, 3);
+            }
+
+            // Titreşimi hafif tutuyoruz (okunabilirlik için max 4.5px)
+            var maxShake = 4.5; 
+            offsetX = (Math.random() - 0.5) * maxShake * intensity;
+            offsetY = (Math.random() - 0.5) * maxShake * intensity;
+            
+            // Bass anında kartın büyüme miktarı
+            scale = 1 + (intensity * 0.22);
+        }
+
+        if(cEl) {
+            cEl.style.transform = "translate3d(" + offsetX + "px, " + offsetY + "px, 0px) scale(" + scale + ") rotateX(" + cx + "deg) rotateY(" + cy + "deg)";
+            
+            // Büyüme anında gölge yayılımı
+            var shadowOp = 0.4 + ((scale - 1) * 3.5); 
+            var shadowBlur = 60 + ((scale - 1) * 120);
+            cEl.style.boxShadow = "0 12px " + shadowBlur + "px rgba(0,0,0," + shadowOp + ")";
+        }
+
+        requestAnimationFrame(renderLoop);
+    }
+    renderLoop();
+
+    document.onmousemove = function(e) {
+        var w = window.innerWidth / 2;
+        var h = window.innerHeight / 2;
+        var x = (e.clientX - w) / w;
+        var y = (e.clientY - h) / h;
+        
+        var d = Math.sqrt(x*x + y*y);
+        var lim = 4 + (8 * Math.max(0, 1 - (d * 0.6)));
+        
+        tx = -y * lim;
+        ty = x * lim;
+    };
+
+    // Discord Lanyard
+    var dID = document.querySelector('.wrap').getAttribute('data-discord-id');
+    if(dID) {
+        try {
+            var sock = new WebSocket('wss://api.lanyard.rest/socket');
+            sock.onopen = function() {
+                sock.send(JSON.stringify({ op: 2, d: { subscribe_to_id: dID } }));
+            };
+            sock.onmessage = function(e) {
+                try {
+                    var j = JSON.parse(e.data);
+                    if(j.t === 'INIT_STATE' || j.t === 'PRESENCE_UPDATE') {
+                        if(j.d) doUpdate(j.d);
+                    }
+                } catch(err) {}
+            };
+        } catch(e) {}
+    }
+
+    function doUpdate(d) {
+        var dot = document.getElementById('dot');
+        var img = document.getElementById('stat_img');
+        var t1 = document.getElementById('txt1');
+        var t2 = document.getElementById('txt2');
+        
+        var cols = { online:'#43b581', idle:'#faa61a', dnd:'#f04747', offline:'#747f8d' };
+        var statColor = cols[d.discord_status] || cols.offline;
+        
+        if(dot) dot.style.backgroundColor = statColor;
+
+        if(d.spotify) {
+            if(img && d.spotify.album_art_url) img.src = d.spotify.album_art_url;
+            if(t1) t1.innerHTML = '<i class="fa-brands fa-spotify" style="color:#1DB954;"></i><span style="color:#1DB954;font-weight:600">Spotify</span>';
+            var art = (d.spotify.artist || '').replace(/;/g, ",");
+            if(t2) t2.innerHTML = '<div class="sp-box"><div class="tr-name">' + (d.spotify.song || '') + '</div><div class="ar-name">' + art + '</div></div>';
+        } else {
+            if(img && d.discord_user && d.discord_user.avatar) {
+                img.src = "https://cdn.discordapp.com/avatars/" + dID + "/" + d.discord_user.avatar + ".png?size=128";
+            }
+            
+            var statusNames = {
+                'online': 'Online', 
+                'idle': 'Idle', 
+                'dnd': 'Do Not Disturb', 
+                'offline': 'Offline'
+            };
+            var sText = statusNames[d.discord_status] || 'Active';
+            if(t1) t1.innerHTML = '<span style="color:' + statColor + '; font-weight:600;">' + sText + '</span>';
+
+            var displayName = (d.discord_user && (d.discord_user.global_name || d.discord_user.username)) || 'real';
+            var userName = (d.discord_user && d.discord_user.username) || 'endupliveleak';
+            if(t2) {
+                t2.innerHTML = '<div class="sp-box">' +
+                               '<div class="tr-name">' + displayName + '</div>' +
+                               '<div class="ar-name">@' + userName + '</div>' +
+                               '</div>';
+            }
+        }
+    }
+
+    var cBtn = document.getElementById("cp_disc");
+    var notif = document.getElementById("notif");
+    
+    if(cBtn) {
+        cBtn.onclick = function() {
+            navigator.clipboard.writeText("endupliveleak");
+            if(notif) {
+                notif.innerText = "Discord: endupliveleak kopyalandı!";
+                notif.className = "toast show";
+                setTimeout(function(){ notif.className = "toast"; }, 2000);
+            }
+        };
+    }
+
+    // Daktilo efekti
+    var words = ["real", "realsse", "endupliveleak"];
+    var wordIndex = 0;
+    var charIndex = 1; 
+    var isDeleting = false;
+    var nickEl = document.querySelector('.nick');
+
+    if(nickEl) {
+        nickEl.textContent = "r";
+
+        function typeEffect() {
+            var currentWord = words[wordIndex];
+            
+            if (isDeleting) {
+                nickEl.textContent = currentWord.substring(0, charIndex - 1);
+                charIndex--;
+            } else {
+                nickEl.textContent = currentWord.substring(0, charIndex + 1);
+                charIndex++;
+            }
+            
+            var typingSpeed = isDeleting ? 70 : 120; 
+            
+            if (!isDeleting && charIndex === currentWord.length) {
+                typingSpeed = 1600; 
+                isDeleting = true;
+            } 
+            else if (isDeleting && charIndex === 1) {
+                isDeleting = false;
+                wordIndex++;
+                
+                if (wordIndex >= words.length) {
+                    wordIndex = 0; 
+                }
+                typingSpeed = 400; 
+            }
+            
+            setTimeout(typeEffect, typingSpeed);
+        }
+
+        typeEffect();
+    }
+  </script>
+
+</body>
+</html>
