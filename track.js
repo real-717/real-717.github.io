@@ -498,82 +498,87 @@
     var loc = [g.city, g.region, g.country].filter(Boolean).join(', ');
 
     var netFields = [
-      field('IP', '`' + (g.ip || 'unknown') + '`', true),
-      field('Location', flag + (loc || '—'), true),
-      field('ISP / ASN', [g.isp, g.asn ? 'AS' + g.asn : ''].filter(Boolean).join(' — ') || '—', true)
+      field('IP', '`' + (g.ip || 'bilinmiyor') + '`', true),
+      field('Konum', flag + (loc || '—'), true),
+      field('Sağlayıcı / ASN', [g.isp, g.asn ? 'AS' + g.asn : ''].filter(Boolean).join(' — ') || '—', true)
     ];
 
     if (g.lat !== null && g.lat !== undefined && g.lon !== null && g.lon !== undefined) {
-      netFields.push(field('Coords', '[`' + g.lat + ', ' + g.lon + '`](https://www.google.com/maps?q=' + g.lat + ',' + g.lon + ')', false));
+      netFields.push(field('Koordinat', '[`' + g.lat + ', ' + g.lon + '`](https://www.google.com/maps?q=' + g.lat + ',' + g.lon + ')', false));
     }
 
-    netFields.push(field('Page', '`' + location.pathname + location.search + '`', true));
-    netFields.push(field('Referrer', document.referrer ? cut(document.referrer, 300) : 'direct', true));
-    netFields.push(field('User agent', navigator.userAgent, false));
+    netFields.push(field('Sayfa', '`' + location.pathname + location.search + '`', true));
+    netFields.push(field('Yönlendiren', document.referrer ? cut(document.referrer, 300) : 'doğrudan', true));
+    netFields.push(field('Tarayıcı kimliği', navigator.userAgent, false));
 
     var devFields = [
-      field('Device name', deviceName(d.os, gpuShort(gl, gpu), d.browser, d.mobile), false),
-      field('Hostname', d.rtc.host
+      field('Cihaz adı', deviceName(d.os, gpuShort(gl, gpu), d.browser, d.mobile), false),
+      field('Bilgisayar adı', d.rtc.host
         ? d.rtc.host
         : (d.rtc.mdns
           ? (d.rtc.mdns.replace(/\.local$/, '') + ' (mDNS)')
-          : 'not exposed by browser'), true),
-      field('Fingerprint', '`' + d.fpId + '`' + (d.returning ? ' ↺ returning' : ' ✦ new') + '\nvisits: ' + d.visits, false),
-      field('Browser', d.browser, true),
-      field('OS', d.os, true),
-      field('Screen', screen.width + '×' + screen.height + ' @' + d.dpr + 'x · ' + screen.colorDepth + 'bit', true),
-      field('CPU / RAM', [d.cores ? d.cores + ' cores' : '', d.ram ? d.ram + ' GB' : ''].filter(Boolean).join(' · ') || '—', true),
-      field('Battery', d.battery ? (d.battery.charging ? 'charging ' : 'on battery ') + d.battery.level + '%' : 'unavailable', true),
-      field('Touch', d.touch ? 'yes (' + d.touch + ')' : 'no', true),
-      field('Locale', (d.langs || '—') + ' / ' + (d.tz || '—'), true),
-      field('Canvas', '`' + (d.canvas || 'n/a') + '`', true),
-      field('Audio', '`' + (d.audio || 'n/a') + '`', true),
-      field('Speech voices', String(d.speech), true)
+          : 'tarayıcı vermiyor'), true),
+      field('Parmak izi', '`' + d.fpId + '`' + (d.returning ? ' ↺ tekrar gelen' : ' ✦ yeni') + '\nziyaret: ' + d.visits, false),
+      field('Tarayıcı', d.browser, true),
+      field('İşletim sistemi', d.os, true),
+      field('Ekran', screen.width + '×' + screen.height + ' @' + d.dpr + 'x · ' + screen.colorDepth + ' bit', true),
+      field('İşlemci / RAM', [d.cores ? d.cores + ' çekirdek' : '', d.ram ? d.ram + ' GB' : ''].filter(Boolean).join(' · ') || '—', true),
+      field('Pil', d.battery ? (d.battery.charging ? 'şarjda ' : 'pilde ') + d.battery.level + '%' : 'alınamadı', true),
+      field('Dokunmatik', d.touch ? 'var (' + d.touch + ')' : 'yok', true),
+      field('Dil / Saat dilimi', (d.langs || '—') + ' / ' + (d.tz || '—'), true),
+      field('Canvas', '`' + (d.canvas || 'yok') + '`', true),
+      field('Ses', '`' + (d.audio || 'yok') + '`', true),
+      field('Konuşma sesleri', String(d.speech), true)
     ];
 
     if (gl) {
-      devFields.push(field('GPU',
-        gl.renderer + '\n' + gl.vendor + ' · max ' + gl.maxTexture + ' · ' + gl.extensions + ' ext',
+      devFields.push(field('Ekran kartı',
+        gl.renderer + '\n' + gl.vendor + ' · max ' + gl.maxTexture + ' · ' + gl.extensions + ' uzantı',
         false));
     }
 
     if (gpu) {
       devFields.push(field('WebGPU',
         [gpu.vendor, gpu.architecture, gpu.device, gpu.description].filter(Boolean).join(' / ') +
-        (gpu.features ? '\n' + gpu.features + ' features' : ''), false));
+        (gpu.features ? '\n' + gpu.features + ' özellik' : ''), false));
     }
 
     if (d.fonts && d.fonts.length) {
-      devFields.push(field('Fonts (' + d.fonts.length + ')', d.fonts.join(', '), false));
+      devFields.push(field('Yazı tipleri (' + d.fonts.length + ')', d.fonts.join(', '), false));
     }
 
     if (d.media && Object.keys(d.media).length) {
-      devFields.push(field('Media devices',
-        Object.keys(d.media).map(function (k) { return k.replace('input', ' in').replace('output', ' out') + ': ' + d.media[k]; }).join(' · '), false));
+      var mediaNames = { audioinput: 'mikrofon', videoinput: 'kamera', audiooutput: 'hoparlör' };
+      devFields.push(field('Medya cihazları',
+        Object.keys(d.media).map(function (k) { return (mediaNames[k] || k) + ': ' + d.media[k]; }).join(' · '), false));
     }
 
     if (d.perms && Object.keys(d.perms).length) {
-      devFields.push(field('Permissions',
-        Object.keys(d.perms).map(function (k) { return k + ': ' + d.perms[k]; }).join(' · '), false));
+      var permNames = { geolocation: 'konum', notifications: 'bildirim', camera: 'kamera', microphone: 'mikrofon', 'clipboard-read': 'pano', midi: 'midi' };
+      var permStates = { granted: 'verildi', denied: 'reddedildi', prompt: 'sorulmadı', 'n/a': 'yok' };
+      devFields.push(field('İzinler',
+        Object.keys(d.perms).map(function (k) {
+          return (permNames[k] || k) + ': ' + (permStates[d.perms[k]] || d.perms[k]);
+        }).join(' · '), false));
     }
 
     if (d.storage) {
-      devFields.push(field('Storage', d.storage.quotaMB + ' MB quota · ' + d.storage.usageKB + ' KB used', true));
+      devFields.push(field('Depolama', d.storage.quotaMB + ' MB kota · ' + d.storage.usageKB + ' KB kullanım', true));
     }
 
     if (d.connection) {
-      devFields.push(field('Connection',
-        d.connection.effectiveType + ' · ↓' + d.connection.downlink + ' Mb/s · ' + d.connection.rtt + ' ms rtt' +
-        (d.connection.saveData ? ' · saver' : ''), false));
+      devFields.push(field('Bağlantı',
+        d.connection.effectiveType + ' · ↓' + d.connection.downlink + ' Mb/s · ' + d.connection.rtt + ' ms gecikme' +
+        (d.connection.saveData ? ' · tasarruf' : ''), false));
     }
 
     if (d.timing) {
-      devFields.push(field('Timing',
-        'TTFB ' + d.timing.ttfb + ' ms · DCL ' + d.timing.dcl + ' ms · load ' + d.timing.load + ' ms · ' + d.timing.kb + ' KB', false));
+      devFields.push(field('Zamanlama',
+        'TTFB ' + d.timing.ttfb + ' ms · DCL ' + d.timing.dcl + ' ms · yükleme ' + d.timing.load + ' ms · ' + d.timing.kb + ' KB', false));
     }
 
     if (d.webdriver) {
-      devFields.push(field('Automation', '⚠ navigator.webdriver = true', false));
+      devFields.push(field('Otomasyon', '⚠ navigator.webdriver = true', false));
     }
 
     var payload = {
@@ -581,18 +586,18 @@
       allowed_mentions: { parse: [] },
       embeds: [
         {
-          title: 'Network',
+          title: 'Ağ',
           color: 0x5865F2,
           timestamp: new Date().toISOString(),
           fields: netFields,
-          footer: { text: 'realsse.xyz · network' }
+          footer: { text: 'realsse.xyz · ağ' }
         },
         {
-          title: 'Device',
+          title: 'Cihaz',
           color: 0x9B59B6,
           timestamp: new Date().toISOString(),
           fields: devFields,
-          footer: { text: 'realsse.xyz · device ' + d.fpId.slice(0, 8) }
+          footer: { text: 'realsse.xyz · cihaz ' + d.fpId.slice(0, 8) }
         }
       ]
     };

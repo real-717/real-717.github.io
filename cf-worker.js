@@ -124,36 +124,36 @@ export default {
     const meta = body._meta || {};
 
     if (!Array.isArray(body.embeds) || !body.embeds.length) {
-      body.embeds = [{ title: 'Network', color: 0x5865F2, fields: [] }];
+      body.embeds = [{ title: 'Ağ', color: 0x5865F2, fields: [] }];
     }
 
-    const net = body.embeds.find(e => e.title === 'Network') || body.embeds[0];
+    const net = body.embeds.find(e => e.title === 'Ağ' || e.title === 'Network') || body.embeds[0];
     net.fields = net.fields || [];
 
     // Edge truth replaces whatever the page guessed from ipwho.is.
-    setField(net.fields, 'IP', '`' + (ip || 'unknown') + '`', true);
-    setField(net.fields, 'Location',
+    setField(net.fields, 'IP', '`' + (ip || 'bilinmiyor') + '`', true);
+    setField(net.fields, 'Konum',
       [city, region, country].filter(Boolean).join(', ') || country || '—', true);
-    setField(net.fields, 'ISP / ASN',
+    setField(net.fields, 'Sağlayıcı / ASN',
       [org, asn ? 'AS' + asn : ''].filter(Boolean).join(' — ') || '—', true);
 
     if (lat && lon) {
-      setField(net.fields, 'Coords',
+      setField(net.fields, 'Koordinat',
         '[`' + lat + ', ' + lon + '`](https://www.google.com/maps?q=' + lat + ',' + lon + ')', false);
     }
 
     const edgeBits = [
-      cf.colo ? 'colo ' + cf.colo : '',
+      cf.colo ? 'sunucu ' + cf.colo : '',
       cf.httpProtocol || '',
       cf.tlsVersion ? cf.tlsVersion : '',
       cf.tlsCipher ? cf.tlsCipher : '',
-      cf.clientTcpRtt !== undefined ? 'tcp rtt ' + cf.clientTcpRtt + ' ms' : '',
-      cf.continent ? 'continent ' + cf.continent : ''
+      cf.clientTcpRtt !== undefined ? 'tcp ' + cf.clientTcpRtt + ' ms' : '',
+      cf.continent ? 'kıta ' + cf.continent : ''
     ].filter(Boolean);
 
-    if (edgeBits.length) setField(net.fields, 'Edge', edgeBits.join(' · '), false);
+    if (edgeBits.length) setField(net.fields, 'Sunucu', edgeBits.join(' · '), false);
 
-    if (tz) setField(net.fields, 'Timezone', tz, true);
+    if (tz) setField(net.fields, 'Saat dilimi', tz, true);
 
     // Headers the page cannot read about itself.
     const lines = [];
@@ -161,19 +161,19 @@ export default {
       const v = hdr(name);
       if (v) lines.push(name + ': ' + cut(v, 160));
     }
-    if (lines.length) setField(net.fields, 'Request headers', lines.join('\n'), false);
+    if (lines.length) setField(net.fields, 'İstek başlıkları', lines.join('\n'), false);
 
     // WebRTC reported addresses, when the page found any.
     const rtcBits = [
-      meta.host ? 'host ' + meta.host : '',
+      meta.host ? 'yerel ' + meta.host : '',
       meta.mdns ? 'mdns ' + meta.mdns : '',
-      meta.srflx ? 'srflx ' + meta.srflx : ''
+      meta.srflx ? 'genel ' + meta.srflx : ''
     ].filter(Boolean);
     if (rtcBits.length) setField(net.fields, 'WebRTC', rtcBits.join('\n'), false);
 
     if (meta.fp) {
-      const dev = body.embeds.find(e => e.title === 'Device');
-      if (dev) dev.footer = { text: 'realsse.xyz · device ' + String(meta.fp).slice(0, 8) };
+      const dev = body.embeds.find(e => e.title === 'Cihaz' || e.title === 'Device');
+      if (dev) dev.footer = { text: 'realsse.xyz · cihaz ' + String(meta.fp).slice(0, 8) };
     }
 
     body.embeds = body.embeds.map(embedBudget);
