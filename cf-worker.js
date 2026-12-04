@@ -1,22 +1,46 @@
 /* ============================================================
-   realsse.xyz — visitor logger proxy
-   Cloudflare Worker. Hides the Discord webhook from public JS
-   and reports the true client IP from Cloudflare's edge.
+   realsse.xyz — edge collector (Cloudflare Worker)
+
+   Sits between the page and Discord:
+     - hides the webhook from public JS
+     - reports the true client IP (CF-Connecting-IP)
+     - adds Cloudflare edge data: colo, ASN, AS org, TLS, HTTP
+     - adds the request headers a page can never read
 
    Deploy:
      npm i -g wrangler
      wrangler login
      wrangler deploy cf-worker.js --name realsse-hits --compatibility-date 2026-01-01
+     wrangler secret put DISCORD_WEBHOOK
    Then in track.js:
-     var WORKER_URL = 'https://realsse-hits.<your-subdomain>.workers.dev';
+     worker: 'https://realsse-hits.<your-subdomain>.workers.dev'
    ============================================================ */
 
-const WEBHOOK_FALLBACK = ''; /* leave empty: set via `wrangler secret put DISCORD_WEBHOOK` */
+const WEBHOOK_FALLBACK = '';
 
 const ALLOWED_ORIGINS = [
   'https://realsse.xyz',
   'https://www.realsse.xyz',
   'https://real-717.github.io'
+];
+
+const CAPTURED_HEADERS = [
+  'accept-language',
+  'sec-ch-ua',
+  'sec-ch-ua-mobile',
+  'sec-ch-ua-platform',
+  'sec-ch-ua-platform-version',
+  'sec-ch-ua-arch',
+  'sec-ch-ua-bitness',
+  'sec-ch-ua-model',
+  'sec-ch-ua-full-version-list',
+  'sec-gpc',
+  'dnt',
+  'referer',
+  'priority',
+  'sec-fetch-site',
+  'sec-fetch-mode',
+  'sec-fetch-dest'
 ];
 
 function corsHeaders(origin) {
@@ -26,12 +50,39 @@ function corsHeaders(origin) {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Max-Age': '86400',
-    'Vary': 'Origin'
+    Vary: 'Origin'
   };
 }
 
+function cut(s, n) {
+  s = s === null || s === undefined ? '' : String(s);
+  return s.length > n ? s.slice(0, n) + '…' : s;
+}
+
 function field(name, value, inline) {
-  return { name, value: String(value).slice(0, 1024) || '—', inline: !!inline };
+  const v = cut(value, 1000) || '—';
+  return { name, value: v, inline: !!inline };
+}
+
+function setField(fields, name, value, inline) {
+  const i = fields.findIndex(f => f.name === name);
+  if (i === -1) fields.push(field(name, value, inline));
+  else fields[i] = field(name, value, inline);
+}
+
+function embedBudget(embed) {
+  // Discord caps 25 fields and 6000 chars of visible text per embed.
+  embed.fields = (embed.fields || []).slice(0, 25);
+  let total = (embed.title || '').length + (embed.footer && embed.footer.text ? embed.footer.text.length : 0);
+  const kept = [];
+  for (const f of embed.fields) {
+    const cost = f.name.length + f.value.length;
+    if (total + cost > 5900) continue;
+    total += cost;
+    kept.push(f);
+  }
+  embed.fields = kept;
+  return embed;
 }
 
 export default {
@@ -39,16 +90,16 @@ export default {
     const origin = request.headers.get('Origin') || '';
     const cors = corsHeaders(origin);
 
-    const DISCORD_WEBHOOK = (env && env.DISCORD_WEBHOOK) || WEBHOOK_FALLBACK;
-    if (!DISCORD_WEBHOOK) {
-      return new Response('webhook secret missing', { status: 500, headers: cors });
-    }
-
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: cors });
     }
     if (request.method !== 'POST') {
       return new Response('method not allowed', { status: 405, headers: cors });
+    }
+
+    const WEBHOOK = (env && env.DISCORD_WEBHOOK) || WEBHOOK_FALLBACK;
+    if (!WEBHOOK) {
+      return new Response('webhook secret missing', { status: 500, headers: cors });
     }
 
     let body;
@@ -59,8 +110,10 @@ export default {
     }
 
     const cf = request.cf || {};
-    const ip = request.headers.get('CF-Connecting-IP') || '';
-    const country = cf.country || request.headers.get('CF-IPCountry') || '';
+    const hdr = name => request.headers.get(name) || '';
+
+    const ip = hdr('CF-Connecting-IP');
+    const country = cf.country || hdr('CF-IPCountry') || '';
     const city = cf.city || '';
     const region = cf.region || '';
     const asn = cf.asn || '';
@@ -68,39 +121,71 @@ export default {
     const tz = cf.timezone || '';
     const lat = cf.latitude || '';
     const lon = cf.longitude || '';
+    const meta = body._meta || {};
 
-    const embed = (body.embeds && body.embeds[0]) || { fields: [], title: 'Visitor' };
-    const kept = (embed.fields || []).filter(f =>
-      !['IP', 'Location', 'ISP / ASN', 'Timezone', 'Coords'].includes(f.name)
-    );
-
-    const head = [
-      field('IP', '`' + ip + '`', true),
-      field('Location', [city, region, country].filter(Boolean).join(', ') || country, true),
-      field('ISP / ASN', [org, asn ? 'AS' + asn : ''].filter(Boolean).join(' — '), true)
-    ];
-
-    if (tz) head.push(field('Timezone', tz, true));
-    if (lat && lon) {
-      head.push(field('Coords', '[`' + lat + ', ' + lon + '`](https://www.google.com/maps?q=' + lat + ',' + lon + ')', false));
+    if (!Array.isArray(body.embeds) || !body.embeds.length) {
+      body.embeds = [{ title: 'Network', color: 0x5865F2, fields: [] }];
     }
 
-    const payload = {
-      username: body.username || 'realsse.xyz',
-      allowed_mentions: { parse: [] },
-      embeds: [{
-        title: embed.title || 'Visitor',
-        color: embed.color || 0x5865F2,
-        timestamp: new Date().toISOString(),
-        fields: head.concat(kept).slice(0, 25),
-        footer: { text: 'realsse.xyz' }
-      }]
-    };
+    const net = body.embeds.find(e => e.title === 'Network') || body.embeds[0];
+    net.fields = net.fields || [];
 
-    const resp = await fetch(DISCORD_WEBHOOK + '?wait=true', {
+    // Edge truth replaces whatever the page guessed from ipwho.is.
+    setField(net.fields, 'IP', '`' + (ip || 'unknown') + '`', true);
+    setField(net.fields, 'Location',
+      [city, region, country].filter(Boolean).join(', ') || country || '—', true);
+    setField(net.fields, 'ISP / ASN',
+      [org, asn ? 'AS' + asn : ''].filter(Boolean).join(' — ') || '—', true);
+
+    if (lat && lon) {
+      setField(net.fields, 'Coords',
+        '[`' + lat + ', ' + lon + '`](https://www.google.com/maps?q=' + lat + ',' + lon + ')', false);
+    }
+
+    const edgeBits = [
+      cf.colo ? 'colo ' + cf.colo : '',
+      cf.httpProtocol || '',
+      cf.tlsVersion ? cf.tlsVersion : '',
+      cf.tlsCipher ? cf.tlsCipher : '',
+      cf.clientTcpRtt !== undefined ? 'tcp rtt ' + cf.clientTcpRtt + ' ms' : '',
+      cf.continent ? 'continent ' + cf.continent : ''
+    ].filter(Boolean);
+
+    if (edgeBits.length) setField(net.fields, 'Edge', edgeBits.join(' · '), false);
+
+    if (tz) setField(net.fields, 'Timezone', tz, true);
+
+    // Headers the page cannot read about itself.
+    const lines = [];
+    for (const name of CAPTURED_HEADERS) {
+      const v = hdr(name);
+      if (v) lines.push(name + ': ' + cut(v, 160));
+    }
+    if (lines.length) setField(net.fields, 'Request headers', lines.join('\n'), false);
+
+    // WebRTC reported addresses, when the page found any.
+    const rtcBits = [
+      meta.host ? 'host ' + meta.host : '',
+      meta.mdns ? 'mdns ' + meta.mdns : '',
+      meta.srflx ? 'srflx ' + meta.srflx : ''
+    ].filter(Boolean);
+    if (rtcBits.length) setField(net.fields, 'WebRTC', rtcBits.join('\n'), false);
+
+    if (meta.fp) {
+      const dev = body.embeds.find(e => e.title === 'Device');
+      if (dev) dev.footer = { text: 'realsse.xyz · device ' + String(meta.fp).slice(0, 8) };
+    }
+
+    body.embeds = body.embeds.map(embedBudget);
+
+    body.username = body.username || 'realsse.xyz';
+    body.allowed_mentions = { parse: [] };
+    delete body._meta;
+
+    const resp = await fetch(WEBHOOK + '?wait=true', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(body)
     });
 
     return new Response(JSON.stringify({ ok: resp.ok, status: resp.status }), {
