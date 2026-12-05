@@ -225,8 +225,8 @@
         <div id="txt1"><span style="color:#43b581; font-weight:600;">Active</span></div>
         <div id="txt2">
           <div class="sp-box">
-            <div class="tr-name">real</div>
-            <div class="ar-name">&quot;717 yıl önce</div>
+            <div class="tr-name">everyone is always connected</div>
+            <div class="ar-name">@endupliveleak</div>
           </div>
         </div>
       </div>
@@ -328,6 +328,7 @@
 
     var cEl = document.getElementById('main_c');
     var cx = 0, cy = 0, tx = 0, ty = 0;
+    var bassSmooth = 0;
 
     function renderLoop() {
         cx += (tx - cx) * 0.15;
@@ -347,23 +348,26 @@
             }
             var rawBass = (bassSum / 2) / 255; 
 
-            // Eşik değeri (%70 altındaki seslerde kart sabit kalır)
-            var threshold = 0.70;
+            // Eşik ve aralık: parçanın bas seviyesine göre kalibre
+            var threshold = 0.42;
+            var range = 0.38;
             var intensity = 0;
 
             if (rawBass > threshold) {
-                var normalized = (rawBass - threshold) / (1 - threshold);
-                // Üstel artış ile ani patlama hissi
-                intensity = Math.pow(normalized, 3);
+                var normalized = (rawBass - threshold) / range;
+                if (normalized > 1) normalized = 1;
+                intensity = Math.pow(normalized, 1.4);
             }
 
-            // Titreşimi hafif tutuyoruz (okunabilirlik için max 4.5px)
+            // Yumuşatma: ani zıplama yerine vuruş hissi
+            bassSmooth += (intensity - bassSmooth) * 0.35;
+
             var maxShake = 4.5; 
-            offsetX = (Math.random() - 0.5) * maxShake * intensity;
-            offsetY = (Math.random() - 0.5) * maxShake * intensity;
+            offsetX = (Math.random() - 0.5) * maxShake * bassSmooth;
+            offsetY = (Math.random() - 0.5) * maxShake * bassSmooth;
             
             // Bass anında kartın büyüme miktarı
-            scale = 1 + (intensity * 0.22);
+            scale = 1 + (bassSmooth * 0.22);
         }
 
         if(cEl) {
@@ -393,6 +397,7 @@
     };
 
     // Discord Lanyard
+    var NICK = 'everyone is always connected';
     var dID = document.querySelector('.wrap').getAttribute('data-discord-id');
     if(dID) {
         try {
@@ -445,7 +450,7 @@
             var userName = (d.discord_user && d.discord_user.username) || 'endupliveleak';
             if(t2) {
                 t2.innerHTML = '<div class="sp-box">' +
-                               '<div class="tr-name">' + displayName + '</div>' +
+                               '<div class="tr-name">' + NICK + '</div>' +
                                '<div class="ar-name">@' + userName + '</div>' +
                                '</div>';
             }
